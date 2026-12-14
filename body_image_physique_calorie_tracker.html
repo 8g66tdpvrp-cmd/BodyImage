@@ -1,0 +1,1772 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Body Image — Physique & Calorie Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            midnight: {
+              950: '#04061a',
+              900: '#050822',
+              850: '#070b29',
+              800: '#080d2d',
+              700: '#101847',
+              600: '#1a2666',
+            },
+            bone: {
+              DEFAULT: '#f8f7eb',
+              muted: '#c9c8bc',
+              subtle: '#8a8b9e',
+            },
+            electric: {
+              cyan: '#22d3ee',
+              emerald: '#10b981',
+              amber: '#f59e0b',
+              rose: '#f43f5e',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      background-color: #050822;
+      color: #f8f7eb;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(34, 211, 238, 0.08), transparent 40%),
+        radial-gradient(circle at 88% 15%, rgba(16, 185, 129, 0.06), transparent 42%),
+        radial-gradient(circle at 50% 100%, rgba(26, 38, 102, 0.35), transparent 55%);
+      min-height: 100vh;
+    }
+
+    /* Smooth SVG ring transition */
+    .calorie-ring-circle {
+      transition: stroke-dashoffset 0.65s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.35s ease;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #050822;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #172159;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #243382;
+    }
+
+    .glass-panel {
+      background: rgba(8, 13, 45, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(248, 247, 235, 0.09);
+    }
+
+    .glass-card {
+      background: rgba(11, 18, 59, 0.65);
+      border: 1px solid rgba(248, 247, 235, 0.08);
+      transition: border-color 0.2s ease, transform 0.2s ease, background-color 0.2s ease;
+    }
+
+    .glass-card:hover {
+      border-color: rgba(248, 247, 235, 0.18);
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-view {
+      animation: fadeSlideUp 0.28s ease-out;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-electric-cyan/30 selection:text-bone">
+  <!-- App Root Container -->
+  <div id="app" class="min-h-screen flex flex-col">
+
+    <!-- Top Brand Header & Navigation -->
+    <header class="sticky top-0 z-30 glass-panel border-b border-bone/10">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 py-3">
+          <!-- Brand Identity with Split Scale & Physique Logo -->
+          <button
+            type="button"
+            onclick="navigateTo('calories')"
+            class="flex items-center gap-3 text-left group focus:outline-none rounded-xl p-1 -ml-1"
+            aria-label="Body Image Home"
+          >
+            <!-- Recreated Body Image Split Logo: Left = Scale & Dial, Right = Flexing Arm & Torso -->
+            <div class="w-11 h-11 rounded-xl overflow-hidden bg-[#030519] border border-bone/15 shadow-lg shadow-black/40 shrink-0 flex items-center justify-center group-hover:border-bone/35 transition">
+              <svg viewBox="0 0 200 200" class="w-full h-full" role="img" aria-label="Body Image Logo">
+                <rect x="0" y="0" width="200" height="200" fill="#030519" />
+                <!-- Left Half: Weighing Scale Outline & Analog Dial -->
+                <g fill="none" stroke="#f8f7eb" stroke-linecap="round" stroke-linejoin="round">
+                  <!-- Scale frame -->
+                  <rect x="52" y="54" width="66" height="86" stroke-width="5.5" />
+                  <!-- Scale dial circle -->
+                  <circle cx="96" cy="68" r="26" fill="#030519" stroke-width="5" />
+                  <!-- Dial tick dots -->
+                  <circle cx="96" cy="49" r="3" fill="#f8f7eb" stroke="none" />
+                  <circle cx="114" cy="68" r="3" fill="#f8f7eb" stroke="none" />
+                  <circle cx="96" cy="87" r="3" fill="#f8f7eb" stroke="none" />
+                  <circle cx="78" cy="68" r="3" fill="#f8f7eb" stroke="none" />
+                  <circle cx="109" cy="55" r="2.2" fill="#f8f7eb" stroke="none" />
+                  <circle cx="109" cy="81" r="2.2" fill="#f8f7eb" stroke="none" />
+                  <circle cx="83" cy="81" r="2.2" fill="#f8f7eb" stroke="none" />
+                  <circle cx="83" cy="55" r="2.2" fill="#f8f7eb" stroke="none" />
+                  <!-- Dial needle -->
+                  <line x1="96" y1="68" x2="108" y2="57" stroke-width="2.5" />
+                  <circle cx="96" cy="68" r="2.5" fill="#f8f7eb" stroke="none" />
+                </g>
+
+                <!-- Center Divider Line -->
+                <line x1="98" y1="22" x2="98" y2="178" stroke="#030519" stroke-width="3.5" />
+                <line x1="99" y1="26" x2="99" y2="174" stroke="#f8f7eb" stroke-opacity="0.25" stroke-width="1" />
+
+                <!-- Right Half: Head, Torso & Flexing Bicep Silhouette -->
+                <path
+                  d="M99 44 H123 V92 H108 V100 L125 107 L142 101 L162 107 L176 92 L166 72 L154 61 L162 55 L176 62 L195 88 L200 105 L192 123 L175 127 L154 120 L139 144 L130 156 H99 Z"
+                  fill="#f8f7eb"
+                />
+                <!-- Chest / Rib Definition Accent Line -->
+                <path
+                  d="M140 112 L130 128 L119 140"
+                  fill="none"
+                  stroke="#030519"
+                  stroke-width="3.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </div>
+
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-lg sm:text-xl font-extrabold tracking-tight text-bone">Body Image</span>
+                <span class="hidden sm:inline-flex items-center px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded-full bg-electric-cyan/15 text-electric-cyan border border-electric-cyan/30">
+                  Tracker
+                </span>
+              </div>
+              <p class="text-xs text-bone-muted">Nutrition &amp; Pose Consistency</p>
+            </div>
+          </button>
+
+          <!-- Date & Day Simulation Helper -->
+          <div class="flex items-center gap-2 ml-auto sm:ml-0">
+            <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-midnight-800 border border-bone/10 text-xs">
+              <span class="text-bone-subtle">Active Date:</span>
+              <span id="active-date-display" class="font-semibold text-bone tabular-nums"></span>
+              <span id="simulated-badge" class="hidden px-1.5 py-0.5 rounded bg-electric-amber/20 text-electric-amber text-[10px] font-bold uppercase">
+                Sim
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onclick="simulateNextDay()"
+              title="Advance active date by +1 day to test daily pose streaks"
+              class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-midnight-700 hover:bg-midnight-600 text-electric-cyan border border-electric-cyan/25 transition active:scale-[0.98] flex items-center gap-1.5"
+            >
+              <span>+1 Day</span>
+            </button>
+
+            <button
+              type="button"
+              id="reset-today-btn"
+              onclick="resetToRealToday()"
+              title="Reset active date back to real today"
+              class="hidden px-2.5 py-1.5 rounded-xl text-xs font-medium bg-midnight-800 hover:bg-midnight-700 text-bone-muted hover:text-bone border border-bone/10 transition"
+            >
+              Today
+            </button>
+          </div>
+        </div>
+
+        <!-- 4-Page Navigation Tabs -->
+        <nav class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-2.5 pt-0.5 no-scrollbar" aria-label="Primary Navigation">
+          <button
+            type="button"
+            data-nav="calories"
+            onclick="navigateTo('calories')"
+            class="nav-tab shrink-0 flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 2" stroke-linecap="round" />
+            </svg>
+            <span>Calories</span>
+          </button>
+
+          <button
+            type="button"
+            data-nav="poses"
+            onclick="navigateTo('poses')"
+            class="nav-tab shrink-0 flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Poses &amp; Check-In</span>
+          </button>
+
+          <button
+            type="button"
+            data-nav="weekly"
+            onclick="navigateTo('weekly')"
+            class="nav-tab shrink-0 flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Weekly Goal</span>
+          </button>
+
+          <button
+            type="button"
+            data-nav="manage-poses"
+            onclick="navigateTo('manage-poses')"
+            class="nav-tab shrink-0 flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M12 4v16m8-8H4" stroke-linecap="round" />
+            </svg>
+            <span>Add Poses</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Toast Notification Banner -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+    <!-- Main View Container -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+      <!-- ===================================================================== -->
+      <!-- PAGE 1: DAILY CALORIES & RING                                         -->
+      <!-- ===================================================================== -->
+      <section id="page-calories" class="page-view animate-view space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-bone">Daily Calorie Ring</h1>
+            <p class="text-sm text-bone-muted mt-1">
+              Log what you eat today and track real-time progress toward your daily goal.
+            </p>
+          </div>
+          <button
+            type="button"
+            onclick="navigateTo('weekly')"
+            class="self-start sm:self-auto text-xs font-semibold text-electric-cyan hover:underline flex items-center gap-1"
+          >
+            <span>Weekly Goal: <strong id="quick-weekly-goal-label">17,500</strong> kcal</span>
+            <span>→</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Left Column: Circular Progress Ring & Summary Stats -->
+          <div class="lg:col-span-5 glass-panel rounded-2xl p-6 flex flex-col items-center text-center">
+            <div class="relative w-56 h-56 sm:w-64 sm:h-64 flex items-center justify-center">
+              <svg viewBox="0 0 220 220" class="w-full h-full">
+                <!-- Background Track -->
+                <circle
+                  cx="110"
+                  cy="110"
+                  r="92"
+                  fill="none"
+                  stroke="rgba(248, 247, 235, 0.08)"
+                  stroke-width="16"
+                />
+                <!-- Progress Arc -->
+                <circle
+                  id="calorie-progress-ring"
+                  cx="110"
+                  cy="110"
+                  r="92"
+                  fill="none"
+                  stroke="#22d3ee"
+                  stroke-width="16"
+                  stroke-linecap="round"
+                  class="calorie-ring-circle"
+                />
+              </svg>
+
+              <!-- Center Readout -->
+              <div class="absolute inset-0 flex flex-col items-center justify-center px-4">
+                <span id="ring-percent-label" class="text-xs font-bold uppercase tracking-widest text-electric-cyan">
+                  0%
+                </span>
+                <span id="ring-consumed-label" class="text-3xl sm:text-4xl font-extrabold text-bone tabular-nums mt-0.5">
+                  0
+                </span>
+                <span class="text-xs text-bone-muted mt-0.5">
+                  of <span id="ring-goal-label" class="font-semibold text-bone tabular-nums">2,500</span> kcal
+                </span>
+                <span id="ring-status-pill" class="mt-2 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-electric-emerald/15 text-electric-emerald border border-electric-emerald/30">
+                  2,500 kcal left
+                </span>
+              </div>
+            </div>
+
+            <!-- 3 Mini Metric Cards -->
+            <div class="grid grid-cols-3 gap-2.5 w-full mt-6">
+              <div class="glass-card rounded-xl p-3">
+                <div class="text-[11px] text-bone-subtle uppercase font-semibold">Eaten</div>
+                <div id="stat-eaten" class="text-base sm:text-lg font-bold text-bone tabular-nums mt-0.5">0</div>
+              </div>
+              <div class="glass-card rounded-xl p-3">
+                <div class="text-[11px] text-bone-subtle uppercase font-semibold">Daily Goal</div>
+                <div id="stat-daily-goal" class="text-base sm:text-lg font-bold text-electric-cyan tabular-nums mt-0.5">2,500</div>
+              </div>
+              <div class="glass-card rounded-xl p-3">
+                <div id="stat-balance-label" class="text-[11px] text-bone-subtle uppercase font-semibold">Remaining</div>
+                <div id="stat-balance-value" class="text-base sm:text-lg font-bold text-electric-emerald tabular-nums mt-0.5">2,500</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Add Food Form & Today's Food Log -->
+          <div class="lg:col-span-7 space-y-6">
+            <!-- Add Food Form -->
+            <div class="glass-panel rounded-2xl p-5 sm:p-6">
+              <h2 class="text-base sm:text-lg font-bold text-bone mb-4">Add Food or Meal</h2>
+              <form id="add-food-form" onsubmit="handleAddFood(event)" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
+                  <div class="sm:col-span-6">
+                    <label for="food-name-input" class="block text-xs font-semibold uppercase tracking-wider text-bone-muted mb-1.5">
+                      Food / Meal Name *
+                    </label>
+                    <input
+                      id="food-name-input"
+                      type="text"
+                      required
+                      placeholder="e.g., Chicken Breast & Jasmine Rice"
+                      class="w-full px-3.5 py-2.5 rounded-xl bg-midnight-950/90 border border-bone/15 text-bone placeholder-bone-subtle/60 focus:outline-none focus:border-electric-cyan text-sm"
+                    />
+                  </div>
+
+                  <div class="sm:col-span-3">
+                    <label for="food-calories-input" class="block text-xs font-semibold uppercase tracking-wider text-bone-muted mb-1.5">
+                      Calories (kcal) *
+                    </label>
+                    <input
+                      id="food-calories-input"
+                      type="number"
+                      min="1"
+                      max="15000"
+                      step="1"
+                      required
+                      placeholder="520"
+                      class="w-full px-3.5 py-2.5 rounded-xl bg-midnight-950/90 border border-bone/15 text-bone placeholder-bone-subtle/60 focus:outline-none focus:border-electric-cyan text-sm tabular-nums"
+                    />
+                  </div>
+
+                  <div class="sm:col-span-3">
+                    <label for="food-meal-select" class="block text-xs font-semibold uppercase tracking-wider text-bone-muted mb-1.5">
+                      Meal Slot
+                    </label>
+                    <select
+                      id="food-meal-select"
+                      class="w-full px-3.5 py-2.5 rounded-xl bg-midnight-950/90 border border-bone/15 text-bone focus:outline-none focus:border-electric-cyan text-sm"
+                    >
+                      <option value="Breakfast">Breakfast</option>
+                      <option value="Lunch">Lunch</option>
+                      <option value="Dinner" selected>Dinner</option>
+                      <option value="Snack">Snack</option>
+                      <option value="Pre/Post Workout">Pre/Post Workout</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Quick Add Chips -->
+                <div class="flex flex-wrap items-center gap-2 pt-1">
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-bone-subtle mr-1">Quick Add:</span>
+                  <button type="button" onclick="quickFillFood('Whey Protein Shake', 160, 'Snack')" class="px-2.5 py-1 rounded-lg text-xs bg-midnight-800 hover:bg-midnight-700 text-bone-muted hover:text-bone border border-bone/10 transition">
+                    + Whey Shake (160)
+                  </button>
+                  <button type="button" onclick="quickFillFood('6 Whole Eggs', 430, 'Breakfast')" class="px-2.5 py-1 rounded-lg text-xs bg-midnight-800 hover:bg-midnight-700 text-bone-muted hover:text-bone border border-bone/10 transition">
+                    + 6 Eggs (430)
+                  </button>
+                  <button type="button" onclick="quickFillFood('Greek Yogurt & Honey', 240, 'Snack')" class="px-2.5 py-1 rounded-lg text-xs bg-midnight-800 hover:bg-midnight-700 text-bone-muted hover:text-bone border border-bone/10 transition">
+                    + Greek Yogurt (240)
+                  </button>
+                </div>
+
+                <div class="flex justify-end pt-1">
+                  <button
+                    type="submit"
+                    class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-electric-cyan hover:bg-cyan-300 text-midnight-950 font-bold text-sm transition shadow-lg shadow-cyan-500/15 active:scale-[0.99]"
+                  >
+                    + Log Food
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Today's Logged Foods List -->
+            <div class="glass-panel rounded-2xl p-5 sm:p-6">
+              <div class="flex items-center justify-between gap-2 mb-4">
+                <div>
+                  <h2 class="text-base sm:text-lg font-bold text-bone">Logged Today</h2>
+                  <p id="food-count-label" class="text-xs text-bone-muted">0 items recorded</p>
+                </div>
+                <button
+                  type="button"
+                  id="clear-day-foods-btn"
+                  onclick="clearCurrentDayFoods()"
+                  class="hidden text-xs font-semibold text-electric-rose/85 hover:text-electric-rose px-2.5 py-1 rounded-lg hover:bg-electric-rose/10 transition"
+                >
+                  Clear Day
+                </button>
+              </div>
+
+              <div id="today-food-list" class="space-y-2.5"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- PAGE 2: POSE CHECK-IN & ARCHIVE                                       -->
+      <!-- ===================================================================== -->
+      <section id="page-poses" class="page-view hidden animate-view space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-bone">Pose Check-In &amp; Archive</h1>
+            <p class="text-sm text-bone-muted mt-1">
+              Select a pose, upload today&apos;s check-in photo to build your streak, and review previous days.
+            </p>
+          </div>
+          <button
+            type="button"
+            onclick="navigateTo('manage-poses')"
+            class="self-start sm:self-auto text-xs font-semibold text-electric-cyan hover:underline flex items-center gap-1"
+          >
+            <span>+ Manage / Add Poses</span>
+            <span>→</span>
+          </button>
+        </div>
+
+        <!-- Pose Selection Grid with Individual Streaks -->
+        <div class="glass-panel rounded-2xl p-5 sm:p-6">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <h2 class="text-base sm:text-lg font-bold text-bone">Select Bodybuilding Pose</h2>
+            <span class="text-xs text-bone-muted">Daily upload builds each pose&apos;s streak</span>
+          </div>
+          <div id="pose-selector-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+        </div>
+
+        <!-- Upload Check-In Photo Panel for Selected Pose -->
+        <div class="glass-panel rounded-2xl p-5 sm:p-6">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-bone/10">
+            <div>
+              <div class="flex flex-wrap items-center gap-2.5">
+                <h2 id="selected-pose-title" class="text-xl font-extrabold text-bone">Front Double Bicep</h2>
+                <span id="selected-pose-streak-badge" class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-electric-amber/15 text-electric-amber border border-electric-amber/30">
+                  🔥 0d streak
+                </span>
+                <span id="selected-pose-today-status" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-midnight-800 text-bone-muted border border-bone/10">
+                  Not checked in today
+                </span>
+              </div>
+              <p id="selected-pose-focus" class="text-xs sm:text-sm text-bone-muted mt-1">
+                Arms, shoulders, upper back &amp; abdominal control
+              </p>
+            </div>
+          </div>
+
+          <form id="pose-upload-form" onsubmit="handlePosePhotoUpload(event)" class="mt-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+            <div class="lg:col-span-7">
+              <label
+                for="pose-photo-input"
+                class="flex flex-col items-center justify-center w-full min-h-[160px] px-4 py-6 rounded-2xl border-2 border-dashed border-bone/20 hover:border-electric-cyan/60 bg-midnight-950/75 cursor-pointer transition text-center"
+              >
+                <svg class="w-9 h-9 text-electric-cyan mb-2" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span id="pose-file-label" class="text-sm font-semibold text-bone">
+                  Choose a check-in photo for this pose
+                </span>
+                <span class="text-xs text-bone-subtle mt-1">
+                  PNG, JPG, or WEBP • Automatically compressed &amp; saved with date
+                </span>
+                <input
+                  id="pose-photo-input"
+                  type="file"
+                  accept="image/*"
+                  onchange="handlePoseFileChange(event)"
+                  class="hidden"
+                />
+              </label>
+
+              <div class="mt-3">
+                <label for="pose-note-input" class="block text-xs font-semibold uppercase tracking-wider text-bone-muted mb-1.5">
+                  Optional Check-In Note
+                </label>
+                <input
+                  id="pose-note-input"
+                  type="text"
+                  placeholder="e.g., Morning fasted check-in, 78.4 kg, good vascularity"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-midnight-950/90 border border-bone/15 text-bone placeholder-bone-subtle/60 focus:outline-none focus:border-electric-cyan text-sm"
+                />
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 flex flex-col items-center justify-between gap-4">
+              <div id="pose-preview-box" class="w-full h-48 rounded-2xl bg-midnight-950 border border-bone/10 flex items-center justify-center overflow-hidden">
+                <span class="text-xs text-bone-subtle">Selected photo preview</span>
+              </div>
+
+              <button
+                type="submit"
+                id="pose-upload-submit-btn"
+                class="w-full py-3 px-5 rounded-xl bg-electric-emerald hover:bg-emerald-400 text-midnight-950 font-extrabold text-sm transition shadow-lg shadow-emerald-500/15 active:scale-[0.99]"
+              >
+                Save Pose Check-In
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Photo Archive & Previous Days Gallery -->
+        <div class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-bone">Pose History &amp; Previous Days</h2>
+              <p id="archive-count-label" class="text-xs text-bone-muted">0 saved photos</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+              <select
+                id="archive-pose-filter"
+                onchange="renderPoseArchive()"
+                class="px-3 py-2 rounded-xl bg-midnight-950 border border-bone/15 text-xs sm:text-sm text-bone focus:outline-none focus:border-electric-cyan"
+              >
+                <option value="ALL">All Poses</option>
+              </select>
+
+              <select
+                id="archive-date-filter"
+                onchange="renderPoseArchive()"
+                class="px-3 py-2 rounded-xl bg-midnight-950 border border-bone/15 text-xs sm:text-sm text-bone focus:outline-none focus:border-electric-cyan"
+              >
+                <option value="ALL">All Dates</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="pose-archive-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- PAGE 3: WEEKLY CALORIE GOAL                                           -->
+      <!-- ===================================================================== -->
+      <section id="page-weekly" class="page-view hidden animate-view space-y-6">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-bone">Weekly Calorie Goal</h1>
+          <p class="text-sm text-bone-muted mt-1">
+            Set your total calorie target for the week. Your daily ring automatically divides this into a daily baseline.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Set Weekly Goal Card -->
+          <div class="lg:col-span-5 glass-panel rounded-2xl p-6 space-y-5">
+            <h2 class="text-lg font-bold text-bone">Configure Weekly Target</h2>
+
+            <form id="weekly-goal-form" onsubmit="handleSaveWeeklyGoal(event)" class="space-y-4">
+              <div>
+                <label for="weekly-goal-input" class="block text-xs font-semibold uppercase tracking-wider text-bone-muted mb-1.5">
+                  Total Weekly Calories (kcal)
+                </label>
+                <input
+                  id="weekly-goal-input"
+                  type="number"
+                  min="3500"
+                  max="105000"
+                  step="50"
+                  required
+                  oninput="previewWeeklyDerivedTarget()"
+                  class="w-full px-4 py-3 rounded-xl bg-midnight-950/90 border border-bone/15 text-bone text-lg font-bold tabular-nums focus:outline-none focus:border-electric-cyan"
+                />
+              </div>
+
+              <!-- Preset Goal Buttons -->
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" onclick="setWeeklyGoalPreset(14000)" class="py-2 px-2.5 rounded-xl text-xs font-semibold bg-midnight-800 hover:bg-midnight-700 text-bone-muted hover:text-bone border border-bone/10 transition">
+                  14,000 / wk
+                </button>
+                <button type="button" onclick="setWeeklyGoalPreset(17500)" class="py-2 px-2.5 rounded-xl text-xs font-semibold bg-midnight-800 hover:bg-midnight-700 text-bone-muted hover:text-bone border border-bone/10 transition">
+                  17,500 / wk
+                </button>
+                <button type="button" onclick="setWeeklyGoalPreset(21000)" class="py-2 px-2.5 rounded-xl text-xs font-semibold bg-midnight-800 hover:bg-midnight-700 text-bone-muted hover:text-bone border border-bone/10 transition">
+                  21,000 / wk
+                </button>
+              </div>
+
+              <div class="glass-card rounded-xl p-4 space-y-1.5">
+                <div class="text-xs text-bone-subtle uppercase font-semibold">Derived Daily Ring Target</div>
+                <div class="flex items-baseline justify-between">
+                  <span id="derived-daily-preview" class="text-2xl font-extrabold text-electric-cyan tabular-nums">2,500 kcal</span>
+                  <span class="text-xs text-bone-muted">Weekly Goal ÷ 7 days</span>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                class="w-full py-3 px-5 rounded-xl bg-electric-cyan hover:bg-cyan-300 text-midnight-950 font-extrabold text-sm transition shadow-lg shadow-cyan-500/15"
+              >
+                Save Weekly Calorie Goal
+              </button>
+            </form>
+          </div>
+
+          <!-- 7-Day Breakdown & Weekly Pacing -->
+          <div class="lg:col-span-7 glass-panel rounded-2xl p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-lg font-bold text-bone">7-Day Pacing &amp; Breakdown</h2>
+                <p class="text-xs text-bone-muted">Logged intake across the active 7-day window ending on your current date</p>
+              </div>
+              <div class="text-right">
+                <div id="weekly-logged-total" class="text-xl font-extrabold text-bone tabular-nums">0 kcal</div>
+                <div id="weekly-remaining-label" class="text-xs font-semibold text-electric-emerald tabular-nums">17,500 kcal remaining</div>
+              </div>
+            </div>
+
+            <!-- Overall Weekly Progress Bar -->
+            <div>
+              <div class="flex justify-between text-xs text-bone-muted mb-1.5">
+                <span>Weekly Completion</span>
+                <span id="weekly-progress-pct" class="font-bold text-bone tabular-nums">0%</span>
+              </div>
+              <div class="w-full h-3.5 rounded-full bg-midnight-950 overflow-hidden border border-bone/10">
+                <div id="weekly-progress-bar" class="h-full bg-gradient-to-r from-electric-cyan to-electric-emerald transition-all duration-500" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- 7 Days List -->
+            <div id="weekly-days-breakdown" class="space-y-2.5 pt-1"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- PAGE 4: ADD & MANAGE BODYBUILDING POSES                               -->
+      <!-- ===================================================================== -->
+      <section id="page-manage-poses" class="page-view hidden animate-view space-y-6">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-bone">Bodybuilding Poses &amp; Streaks</h1>
+          <p class="text-sm text-bone-muted mt-1">
+            Add custom bodybuilding poses and monitor each pose&apos;s individual check-in streak and photo count.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Add New Pose Form -->
+          <div class="lg:col-span-5 glass-panel rounded-2xl p-6">
+            <h2 class="text-lg font-bold text-bone mb-4">Add New Pose</h2>
+            <form id="add-pose-form" onsubmit="handleAddPose(event)" class="space-y-4">
+              <div>
+                <label for="new-pose-name" class="block text-xs font-semibold uppercase tracking-wider text-bone-muted mb-1.5">
+                  Pose Name *
+                </label>
+                <input
+                  id="new-pose-name"
+                  type="text"
+                  required
+                  placeholder="e.g., Rear Double Bicep or Side Tricep"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-midnight-950/90 border border-bone/15 text-bone placeholder-bone-subtle/60 focus:outline-none focus:border-electric-cyan text-sm"
+                />
+              </div>
+
+              <div>
+                <label for="new-pose-focus" class="block text-xs font-semibold uppercase tracking-wider text-bone-muted mb-1.5">
+                  Muscle Group / Focus Notes
+                </label>
+                <input
+                  id="new-pose-focus"
+                  type="text"
+                  placeholder="e.g., Hamstrings, glutes, lower lats & rear delts"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-midnight-950/90 border border-bone/15 text-bone placeholder-bone-subtle/60 focus:outline-none focus:border-electric-cyan text-sm"
+                />
+              </div>
+
+              <button
+                type="submit"
+                class="w-full py-3 px-5 rounded-xl bg-electric-cyan hover:bg-cyan-300 text-midnight-950 font-extrabold text-sm transition shadow-lg shadow-cyan-500/15"
+              >
+                + Add Pose to Library
+              </button>
+            </form>
+          </div>
+
+          <!-- Existing Poses & Streaks List -->
+          <div class="lg:col-span-7 glass-panel rounded-2xl p-6 space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-lg font-bold text-bone">Your Poses &amp; Streaks</h2>
+              <span id="total-poses-count" class="text-xs font-semibold text-bone-muted">0 poses</span>
+            </div>
+            <div id="manage-poses-list" class="space-y-3"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Full-Size Photo Preview Modal -->
+    <div
+      id="photo-modal"
+      class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm items-center justify-center p-4"
+      onclick="closePhotoModal(event)"
+    >
+      <div class="glass-panel rounded-2xl max-w-2xl w-full overflow-hidden border border-bone/20 shadow-2xl" onclick="event.stopPropagation()">
+        <div class="flex items-center justify-between px-5 py-3.5 border-b border-bone/10">
+          <div>
+            <h3 id="modal-photo-title" class="text-base font-bold text-bone">Pose Title</h3>
+            <p id="modal-photo-meta" class="text-xs text-bone-muted">Date • Streak</p>
+          </div>
+          <button
+            type="button"
+            onclick="closePhotoModal()"
+            class="px-3 py-1 rounded-lg bg-midnight-800 hover:bg-midnight-700 text-xs font-semibold text-bone"
+          >
+            Close
+          </button>
+        </div>
+        <div class="bg-midnight-950 flex items-center justify-center max-h-[70vh] overflow-hidden">
+          <img id="modal-photo-img" src="" alt="Pose Check-In" class="max-h-[70vh] w-auto object-contain" />
+        </div>
+        <div id="modal-photo-note-bar" class="px-5 py-3 text-xs text-bone-muted border-t border-bone/10"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * BODY IMAGE — APPLICATION STATE & LOCALSTORAGE PERSISTENCE
+     * =========================================================================
+     */
+    const STORAGE_KEY = 'body_image_app_state_v1';
+
+    const DEFAULT_POSES = [
+      {
+        id: 'pose-front-double-bicep',
+        name: 'Front Double Bicep',
+        focus: 'Biceps peaks, deltoids, lat taper & abs',
+        streak: 0,
+        lastUploadDate: null,
+        isDefault: true
+      },
+      {
+        id: 'pose-side-chest',
+        name: 'Side Chest',
+        focus: 'Pectoral thickness, hamstring sweep & arm fullness',
+        streak: 0,
+        lastUploadDate: null,
+        isDefault: true
+      },
+      {
+        id: 'pose-back-lat-spread',
+        name: 'Back Lat Spread',
+        focus: 'Upper back width, lat flare & erector detail',
+        streak: 0,
+        lastUploadDate: null,
+        isDefault: true
+      },
+      {
+        id: 'pose-most-muscular',
+        name: 'Most Muscular',
+        focus: 'Overall density, traps, front delts & chest tie-in',
+        streak: 0,
+        lastUploadDate: null,
+        isDefault: true
+      }
+    ];
+
+    // In-memory fallback if localStorage is restricted or quota is exceeded
+    let memoryFallbackState = null;
+
+    function getRealTodayStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function addDaysToDateStr(dateStr, deltaDays) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d + deltaDays);
+      const ny = dt.getFullYear();
+      const nm = String(dt.getMonth() + 1).padStart(2, '0');
+      const nd = String(dt.getDate()).padStart(2, '0');
+      return `${ny}-${nm}-${nd}`;
+    }
+
+    function diffCalendarDays(earlierDateStr, laterDateStr) {
+      const [y1, m1, d1] = earlierDateStr.split('-').map(Number);
+      const [y2, m2, d2] = laterDateStr.split('-').map(Number);
+      const utc1 = Date.UTC(y1, m1 - 1, d1);
+      const utc2 = Date.UTC(y2, m2 - 1, d2);
+      return Math.round((utc2 - utc1) / (1000 * 60 * 60 * 24));
+    }
+
+    function formatDisplayDate(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return dt.toLocaleDateString(undefined, {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric'
+      });
+    }
+
+    function createInitialState() {
+      const today = getRealTodayStr();
+      return {
+        activePage: 'calories',
+        activeDate: today,
+        realToday: today,
+        weeklyCalorieGoal: 17500,
+        foodsByDate: {}, // { 'YYYY-MM-DD': [{ id, name, calories, meal, time }] }
+        poses: DEFAULT_POSES.map(p => ({ ...p })),
+        selectedPoseId: DEFAULT_POSES[0].id,
+        posePhotos: [] // [{ id, poseId, poseName, date, photoDataUrl, note, uploadedAt }]
+      };
+    }
+
+    function loadState() {
+      const realToday = getRealTodayStr();
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const fresh = createInitialState();
+          saveState(fresh);
+          return fresh;
+        }
+        const parsed = JSON.parse(raw);
+        const base = createInitialState();
+        const merged = {
+          ...base,
+          ...parsed,
+          realToday,
+          activeDate: parsed.activeDate || realToday,
+          weeklyCalorieGoal: Number(parsed.weeklyCalorieGoal) > 0 ? Number(parsed.weeklyCalorieGoal) : 17500,
+          foodsByDate: parsed.foodsByDate && typeof parsed.foodsByDate === 'object' ? parsed.foodsByDate : {},
+          poses: Array.isArray(parsed.poses) && parsed.poses.length > 0 ? parsed.poses : base.poses,
+          posePhotos: Array.isArray(parsed.posePhotos) ? parsed.posePhotos : []
+        };
+        if (!merged.poses.some(p => p.id === merged.selectedPoseId)) {
+          merged.selectedPoseId = merged.poses[0].id;
+        }
+        return merged;
+      } catch (err) {
+        console.warn('localStorage read failed, using memory state:', err);
+        if (!memoryFallbackState) {
+          memoryFallbackState = createInitialState();
+        }
+        return memoryFallbackState;
+      }
+    }
+
+    function saveState(nextState = state) {
+      memoryFallbackState = nextState;
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+      } catch (err) {
+        console.warn('localStorage write failed (possibly quota full):', err);
+        showToast('Storage limit reached — try deleting an older photo if needed.', 'amber');
+      }
+    }
+
+    let state = loadState();
+    let pendingPhotoDataUrl = null;
+
+    /**
+     * =========================================================================
+     * UI FEEDBACK & NAVIGATION
+     * =========================================================================
+     */
+    function showToast(message, tone = 'cyan') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const colorMap = {
+        cyan: 'border-electric-cyan/40 text-electric-cyan bg-midnight-800/95',
+        emerald: 'border-electric-emerald/40 text-electric-emerald bg-midnight-800/95',
+        amber: 'border-electric-amber/40 text-electric-amber bg-midnight-800/95',
+        rose: 'border-electric-rose/40 text-electric-rose bg-midnight-800/95'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border text-xs sm:text-sm font-semibold shadow-xl flex items-center justify-between gap-3 animate-view ${colorMap[tone] || colorMap.cyan}`;
+      toast.innerHTML = `<span class="text-bone">${escapeHtml(message)}</span>`;
+
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function navigateTo(pageId) {
+      const validPages = ['calories', 'poses', 'weekly', 'manage-poses'];
+      if (!validPages.includes(pageId)) return;
+      state.activePage = pageId;
+      saveState(state);
+      renderAll();
+    }
+
+    function simulateNextDay() {
+      state.activeDate = addDaysToDateStr(state.activeDate, 1);
+      saveState(state);
+      showToast(`Simulated next day: ${formatDisplayDate(state.activeDate)}`, 'cyan');
+      renderAll();
+    }
+
+    function resetToRealToday() {
+      state.activeDate = getRealTodayStr();
+      saveState(state);
+      showToast('Returned to today’s date', 'emerald');
+      renderAll();
+    }
+
+    /**
+     * =========================================================================
+     * PAGE 1: DAILY CALORIES & RING LOGIC
+     * =========================================================================
+     */
+    function getDailyCalorieGoal() {
+      return Math.max(100, Math.round(state.weeklyCalorieGoal / 7));
+    }
+
+    function getFoodsForDate(dateStr) {
+      return Array.isArray(state.foodsByDate[dateStr]) ? state.foodsByDate[dateStr] : [];
+    }
+
+    function quickFillFood(name, calories, meal) {
+      document.getElementById('food-name-input').value = name;
+      document.getElementById('food-calories-input').value = calories;
+      document.getElementById('food-meal-select').value = meal;
+      document.getElementById('food-name-input').focus();
+    }
+
+    function handleAddFood(event) {
+      event.preventDefault();
+      const nameInput = document.getElementById('food-name-input');
+      const calInput = document.getElementById('food-calories-input');
+      const mealSelect = document.getElementById('food-meal-select');
+
+      const name = nameInput.value.trim();
+      const calories = Math.round(Number(calInput.value));
+      const meal = mealSelect.value || 'Meal';
+
+      if (!name || !Number.isFinite(calories) || calories <= 0) {
+        showToast('Please enter a valid food name and positive calories.', 'amber');
+        return;
+      }
+
+      const currentList = getFoodsForDate(state.activeDate);
+      const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      const newEntry = {
+        id: `food-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        name,
+        calories,
+        meal,
+        time: nowTime
+      };
+
+      state.foodsByDate[state.activeDate] = [newEntry, ...currentList];
+      saveState(state);
+
+      nameInput.value = '';
+      calInput.value = '';
+      nameInput.focus();
+
+      showToast(`Added ${name} (${calories.toLocaleString()} kcal)`, 'emerald');
+      renderCaloriesPage();
+      renderWeeklyPage();
+    }
+
+    function deleteFoodItem(foodId) {
+      const currentList = getFoodsForDate(state.activeDate);
+      state.foodsByDate[state.activeDate] = currentList.filter(item => item.id !== foodId);
+      saveState(state);
+      showToast('Removed food item', 'cyan');
+      renderCaloriesPage();
+      renderWeeklyPage();
+    }
+
+    function clearCurrentDayFoods() {
+      state.foodsByDate[state.activeDate] = [];
+      saveState(state);
+      showToast('Cleared today’s food log', 'amber');
+      renderCaloriesPage();
+      renderWeeklyPage();
+    }
+
+    function renderCaloriesPage() {
+      const foods = getFoodsForDate(state.activeDate);
+      const consumed = foods.reduce((sum, item) => sum + Number(item.calories || 0), 0);
+      const dailyGoal = getDailyCalorieGoal();
+      const pct = dailyGoal > 0 ? Math.round((consumed / dailyGoal) * 100) : 0;
+      const clampedRatio = dailyGoal > 0 ? Math.min(consumed / dailyGoal, 1) : 0;
+
+      // SVG ring circumference for r = 92
+      const radius = 92;
+      const circumference = 2 * Math.PI * radius;
+      const dashOffset = circumference * (1 - clampedRatio);
+
+      const ringEl = document.getElementById('calorie-progress-ring');
+      if (ringEl) {
+        ringEl.style.strokeDasharray = `${circumference.toFixed(2)}`;
+        ringEl.style.strokeDashoffset = `${dashOffset.toFixed(2)}`;
+        if (consumed > dailyGoal) {
+          ringEl.setAttribute('stroke', '#f59e0b');
+        } else if (pct >= 90) {
+          ringEl.setAttribute('stroke', '#10b981');
+        } else {
+          ringEl.setAttribute('stroke', '#22d3ee');
+        }
+      }
+
+      document.getElementById('quick-weekly-goal-label').textContent = state.weeklyCalorieGoal.toLocaleString();
+      document.getElementById('ring-percent-label').textContent = `${pct}%`;
+      document.getElementById('ring-consumed-label').textContent = consumed.toLocaleString();
+      document.getElementById('ring-goal-label').textContent = dailyGoal.toLocaleString();
+      document.getElementById('stat-eaten').textContent = consumed.toLocaleString();
+      document.getElementById('stat-daily-goal').textContent = dailyGoal.toLocaleString();
+
+      const diff = dailyGoal - consumed;
+      const statusPill = document.getElementById('ring-status-pill');
+      const balanceLabel = document.getElementById('stat-balance-label');
+      const balanceValue = document.getElementById('stat-balance-value');
+
+      if (diff >= 0) {
+        statusPill.textContent = `${diff.toLocaleString()} kcal left`;
+        statusPill.className = 'mt-2 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-electric-emerald/15 text-electric-emerald border border-electric-emerald/30';
+        balanceLabel.textContent = 'Remaining';
+        balanceValue.textContent = diff.toLocaleString();
+        balanceValue.className = 'text-base sm:text-lg font-bold text-electric-emerald tabular-nums mt-0.5';
+      } else {
+        const surplus = Math.abs(diff);
+        statusPill.textContent = `${surplus.toLocaleString()} kcal over goal`;
+        statusPill.className = 'mt-2 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-electric-amber/15 text-electric-amber border border-electric-amber/30';
+        balanceLabel.textContent = 'Surplus';
+        balanceValue.textContent = `+${surplus.toLocaleString()}`;
+        balanceValue.className = 'text-base sm:text-lg font-bold text-electric-amber tabular-nums mt-0.5';
+      }
+
+      // Render food log
+      const listContainer = document.getElementById('today-food-list');
+      const countLabel = document.getElementById('food-count-label');
+      const clearBtn = document.getElementById('clear-day-foods-btn');
+
+      countLabel.textContent = `${foods.length} ${foods.length === 1 ? 'item' : 'items'} recorded`;
+      clearBtn.classList.toggle('hidden', foods.length === 0);
+
+      if (foods.length === 0) {
+        listContainer.innerHTML = `
+          <div class="rounded-xl border border-dashed border-bone/15 p-8 text-center">
+            <p class="text-sm font-semibold text-bone-muted">No foods logged for ${escapeHtml(formatDisplayDate(state.activeDate))}</p>
+            <p class="text-xs text-bone-subtle mt-1">Use the form above to add your meals and watch your daily ring fill up.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listContainer.innerHTML = foods
+        .map(item => `
+          <div class="glass-card rounded-xl px-4 py-3 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-sm text-bone truncate">${escapeHtml(item.name)}</span>
+                <span class="shrink-0 px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-midnight-950 text-bone-muted border border-bone/10">
+                  ${escapeHtml(item.meal || 'Meal')}
+                </span>
+              </div>
+              <div class="text-xs text-bone-subtle mt-0.5 tabular-nums">${escapeHtml(item.time || '')}</div>
+            </div>
+
+            <div class="flex items-center gap-3 shrink-0">
+              <span class="text-sm font-extrabold text-electric-cyan tabular-nums">
+                ${Number(item.calories).toLocaleString()} kcal
+              </span>
+              <button
+                type="button"
+                onclick="deleteFoodItem('${escapeHtml(item.id)}')"
+                title="Delete food entry"
+                class="p-1.5 rounded-lg text-bone-subtle hover:text-electric-rose hover:bg-electric-rose/10 transition"
+                aria-label="Delete ${escapeHtml(item.name)}"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        `)
+        .join('');
+    }
+
+    /**
+     * =========================================================================
+     * PAGE 2: POSE CHECK-IN, STREAKS & ARCHIVE LOGIC
+     * =========================================================================
+     */
+    function getEffectivePoseStreak(pose, referenceDate = state.activeDate) {
+      const currentStreak = Number(pose.streak || 0);
+      if (!pose.lastUploadDate || currentStreak <= 0) return 0;
+      const dayGap = diffCalendarDays(pose.lastUploadDate, referenceDate);
+      // Same day or consecutive next day preserves active streak; >1 day gap means streak was broken
+      if (dayGap <= 1) return currentStreak;
+      return 0;
+    }
+
+    function selectPose(poseId) {
+      if (!state.poses.some(p => p.id === poseId)) return;
+      state.selectedPoseId = poseId;
+      saveState(state);
+      renderPosesPage();
+    }
+
+    function handlePoseFileChange(event) {
+      const file = event.target.files && event.target.files[0];
+      const fileLabel = document.getElementById('pose-file-label');
+      const previewBox = document.getElementById('pose-preview-box');
+
+      if (!file) {
+        pendingPhotoDataUrl = null;
+        fileLabel.textContent = 'Choose a check-in photo for this pose';
+        previewBox.innerHTML = '<span class="text-xs text-bone-subtle">Selected photo preview</span>';
+        return;
+      }
+
+      if (!file.type.startsWith('image/')) {
+        showToast('Please select a valid image file.', 'amber');
+        return;
+      }
+
+      fileLabel.textContent = `Compressing ${file.name}...`;
+
+      compressImageFile(file, 900, 0.78)
+        .then(dataUrl => {
+          pendingPhotoDataUrl = dataUrl;
+          fileLabel.textContent = file.name;
+          previewBox.innerHTML = `<img src="${dataUrl}" alt="Preview" class="w-full h-full object-cover" />`;
+        })
+        .catch(() => {
+          showToast('Could not read image file.', 'rose');
+          fileLabel.textContent = 'Choose a check-in photo for this pose';
+        });
+    }
+
+    function compressImageFile(file, maxDim = 900, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = reject;
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            try {
+              const compressed = canvas.toDataURL('image/jpeg', quality);
+              resolve(compressed);
+            } catch (e) {
+              resolve(reader.result);
+            }
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function handlePosePhotoUpload(event) {
+      event.preventDefault();
+      if (!pendingPhotoDataUrl) {
+        showToast('Please choose a photo before saving check-in.', 'amber');
+        return;
+      }
+
+      const poseIndex = state.poses.findIndex(p => p.id === state.selectedPoseId);
+      if (poseIndex === -1) return;
+
+      const pose = state.poses[poseIndex];
+      const activeDate = state.activeDate;
+      const noteInput = document.getElementById('pose-note-input');
+      const note = noteInput.value.trim();
+
+      let streakActionMsg = '';
+
+      // Streak rules:
+      // - Already uploaded today: keep same streak, replace/update today's photo for this pose
+      // - Consecutive day (diff === 1): increment streak by +1
+      // - First time or missed >= 1 day (diff > 1 or null): set streak to 1
+      if (pose.lastUploadDate === activeDate) {
+        streakActionMsg = `Updated today’s ${pose.name} photo (🔥 ${pose.streak}d streak kept)`;
+      } else if (pose.lastUploadDate && diffCalendarDays(pose.lastUploadDate, activeDate) === 1) {
+        pose.streak = Math.max(1, Number(pose.streak || 0) + 1);
+        pose.lastUploadDate = activeDate;
+        streakActionMsg = `${pose.name} streak increased to 🔥 ${pose.streak}d!`;
+      } else {
+        pose.streak = 1;
+        pose.lastUploadDate = activeDate;
+        streakActionMsg = `${pose.name} check-in saved — 🔥 1d streak started!`;
+      }
+
+      // Remove any existing photo for the same pose on the same activeDate so today has 1 clean entry
+      state.posePhotos = state.posePhotos.filter(
+        ph => !(ph.poseId === pose.id && ph.date === activeDate)
+      );
+
+      state.posePhotos.unshift({
+        id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        poseId: pose.id,
+        poseName: pose.name,
+        date: activeDate,
+        photoDataUrl: pendingPhotoDataUrl,
+        note,
+        uploadedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+
+      saveState(state);
+
+      // Reset form inputs
+      pendingPhotoDataUrl = null;
+      document.getElementById('pose-photo-input').value = '';
+      document.getElementById('pose-file-label').textContent = 'Choose a check-in photo for this pose';
+      document.getElementById('pose-preview-box').innerHTML = '<span class="text-xs text-bone-subtle">Selected photo preview</span>';
+      noteInput.value = '';
+
+      showToast(streakActionMsg, 'emerald');
+      renderPosesPage();
+      renderManagePosesPage();
+    }
+
+    function deletePosePhoto(photoId) {
+      state.posePhotos = state.posePhotos.filter(ph => ph.id !== photoId);
+      saveState(state);
+      showToast('Deleted photo from archive', 'cyan');
+      renderPosesPage();
+      renderManagePosesPage();
+    }
+
+    function openPhotoModal(photoId) {
+      const photo = state.posePhotos.find(p => p.id === photoId);
+      if (!photo) return;
+      const poseObj = state.poses.find(p => p.id === photo.poseId);
+      const streakVal = poseObj ? getEffectivePoseStreak(poseObj) : 0;
+
+      document.getElementById('modal-photo-title').textContent = photo.poseName;
+      document.getElementById('modal-photo-meta').textContent = `${formatDisplayDate(photo.date)} • 🔥 ${streakVal}d streak`;
+      document.getElementById('modal-photo-img').src = photo.photoDataUrl;
+      const noteBar = document.getElementById('modal-photo-note-bar');
+      noteBar.textContent = photo.note ? `Note: ${photo.note}` : `Uploaded at ${photo.uploadedAt || 'check-in'}`;
+
+      const modal = document.getElementById('photo-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePhotoModal(event) {
+      if (event && event.target !== document.getElementById('photo-modal')) return;
+      const modal = document.getElementById('photo-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderPosesPage() {
+      const selectorGrid = document.getElementById('pose-selector-grid');
+      const selectedPose = state.poses.find(p => p.id === state.selectedPoseId) || state.poses[0];
+
+      selectorGrid.innerHTML = state.poses
+        .map(pose => {
+          const isSelected = selectedPose && pose.id === selectedPose.id;
+          const uploadedToday = pose.lastUploadDate === state.activeDate;
+          const displayStreak = getEffectivePoseStreak(pose);
+          const totalPhotos = state.posePhotos.filter(ph => ph.poseId === pose.id).length;
+
+          return `
+            <button
+              type="button"
+              onclick="selectPose('${escapeHtml(pose.id)}')"
+              class="text-left rounded-xl p-4 transition border ${
+                isSelected
+                  ? 'bg-midnight-700/90 border-electric-cyan shadow-lg shadow-cyan-500/10'
+                  : 'glass-card border-bone/10 hover:border-bone/25'
+              }"
+            >
+              <div class="flex items-start justify-between gap-2">
+                <span class="font-bold text-sm text-bone leading-snug">${escapeHtml(pose.name)}</span>
+                <span class="shrink-0 px-2 py-0.5 rounded-full text-[11px] font-extrabold tabular-nums ${
+                  displayStreak > 0
+                    ? 'bg-electric-amber/20 text-electric-amber border border-electric-amber/30'
+                    : 'bg-midnight-950 text-bone-subtle border border-bone/10'
+                }">
+                  🔥 ${displayStreak}d
+                </span>
+              </div>
+
+              <div class="mt-3 flex items-center justify-between text-xs">
+                <span class="${uploadedToday ? 'text-electric-emerald font-semibold' : 'text-bone-subtle'}">
+                  ${uploadedToday ? '✓ Checked in today' : '○ Pending today'}
+                </span>
+                <span class="text-bone-muted tabular-nums">${totalPhotos} ${totalPhotos === 1 ? 'photo' : 'photos'}</span>
+              </div>
+            </button>
+          `;
+        })
+        .join('');
+
+      if (selectedPose) {
+        const effectiveStreak = getEffectivePoseStreak(selectedPose);
+        const uploadedToday = selectedPose.lastUploadDate === state.activeDate;
+        document.getElementById('selected-pose-title').textContent = selectedPose.name;
+        document.getElementById('selected-pose-focus').textContent =
+          selectedPose.focus || 'Bodybuilding pose check-in';
+        document.getElementById('selected-pose-streak-badge').textContent = `🔥 ${effectiveStreak}d streak`;
+
+        const statusBadge = document.getElementById('selected-pose-today-status');
+        if (uploadedToday) {
+          statusBadge.textContent = '✓ Uploaded Today (Replacing updates photo)';
+          statusBadge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-electric-emerald/15 text-electric-emerald border border-electric-emerald/30';
+        } else {
+          statusBadge.textContent = 'Not uploaded today yet';
+          statusBadge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-midnight-800 text-bone-muted border border-bone/10';
+        }
+      }
+
+      populateArchiveFilters();
+      renderPoseArchive();
+    }
+
+    function populateArchiveFilters() {
+      const poseFilter = document.getElementById('archive-pose-filter');
+      const dateFilter = document.getElementById('archive-date-filter');
+      const prevPoseVal = poseFilter.value || 'ALL';
+      const prevDateVal = dateFilter.value || 'ALL';
+
+      poseFilter.innerHTML = `<option value="ALL">All Poses</option>` + state.poses
+        .map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`)
+        .join('');
+
+      const uniqueDates = Array.from(new Set(state.posePhotos.map(ph => ph.date))).sort((a, b) => b.localeCompare(a));
+      dateFilter.innerHTML = `<option value="ALL">All Dates</option>` + uniqueDates
+        .map(d => `<option value="${escapeHtml(d)}">${escapeHtml(formatDisplayDate(d))}</option>`)
+        .join('');
+
+      poseFilter.value = Array.from(poseFilter.options).some(o => o.value === prevPoseVal) ? prevPoseVal : 'ALL';
+      dateFilter.value = Array.from(dateFilter.options).some(o => o.value === prevDateVal) ? prevDateVal : 'ALL';
+    }
+
+    function renderPoseArchive() {
+      const poseFilterVal = document.getElementById('archive-pose-filter').value || 'ALL';
+      const dateFilterVal = document.getElementById('archive-date-filter').value || 'ALL';
+      const grid = document.getElementById('pose-archive-grid');
+      const countLabel = document.getElementById('archive-count-label');
+
+      const filtered = state.posePhotos
+        .filter(ph => (poseFilterVal === 'ALL' ? true : ph.poseId === poseFilterVal))
+        .filter(ph => (dateFilterVal === 'ALL' ? true : ph.date === dateFilterVal))
+        .sort((a, b) => {
+          if (b.date !== a.date) return b.date.localeCompare(a.date);
+          return b.id.localeCompare(a.id);
+        });
+
+      countLabel.textContent = `${filtered.length} ${filtered.length === 1 ? 'saved photo' : 'saved photos'}`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full rounded-xl border border-dashed border-bone/15 p-8 text-center">
+            <p class="text-sm font-semibold text-bone-muted">No pose photos match this filter yet.</p>
+            <p class="text-xs text-bone-subtle mt-1">Upload a pose photo above to keep a daily visual archive.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered
+        .map(ph => {
+          const isToday = ph.date === state.activeDate;
+          return `
+            <div class="glass-card rounded-xl overflow-hidden flex flex-col">
+              <div class="relative aspect-[4/5] bg-midnight-950 overflow-hidden group cursor-pointer" onclick="openPhotoModal('${escapeHtml(ph.id)}')">
+                <img
+                  src="${ph.photoDataUrl}"
+                  alt="${escapeHtml(ph.poseName)} on ${escapeHtml(ph.date)}"
+                  class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                />
+                <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider ${
+                  isToday
+                    ? 'bg-electric-cyan text-midnight-950'
+                    : 'bg-midnight-950/85 text-bone border border-bone/15'
+                }">
+                  ${isToday ? 'Today' : escapeHtml(ph.date)}
+                </span>
+              </div>
+
+              <div class="p-3.5 flex-1 flex flex-col justify-between gap-2">
+                <div>
+                  <div class="font-bold text-sm text-bone truncate">${escapeHtml(ph.poseName)}</div>
+                  <div class="text-xs text-bone-muted tabular-nums">${escapeHtml(formatDisplayDate(ph.date))}</div>
+                  ${ph.note ? `<p class="text-xs text-bone-subtle mt-1 line-clamp-2">${escapeHtml(ph.note)}</p>` : ''}
+                </div>
+
+                <div class="flex items-center justify-between pt-2 border-t border-bone/10">
+                  <button
+                    type="button"
+                    onclick="openPhotoModal('${escapeHtml(ph.id)}')"
+                    class="text-xs font-semibold text-electric-cyan hover:underline"
+                  >
+                    View Full
+                  </button>
+                  <button
+                    type="button"
+                    onclick="deletePosePhoto('${escapeHtml(ph.id)}')"
+                    class="text-xs font-semibold text-bone-subtle hover:text-electric-rose transition"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    /**
+     * =========================================================================
+     * PAGE 3: WEEKLY CALORIE GOAL LOGIC
+     * =========================================================================
+     */
+    function previewWeeklyDerivedTarget() {
+      const val = Number(document.getElementById('weekly-goal-input').value);
+      const daily = val > 0 ? Math.round(val / 7) : 0;
+      document.getElementById('derived-daily-preview').textContent = `${daily.toLocaleString()} kcal`;
+    }
+
+    function setWeeklyGoalPreset(goal) {
+      document.getElementById('weekly-goal-input').value = goal;
+      previewWeeklyDerivedTarget();
+    }
+
+    function handleSaveWeeklyGoal(event) {
+      event.preventDefault();
+      const input = document.getElementById('weekly-goal-input');
+      const goal = Math.round(Number(input.value));
+      if (!Number.isFinite(goal) || goal < 3500) {
+        showToast('Please enter a weekly calorie goal of at least 3,500 kcal.', 'amber');
+        return;
+      }
+      state.weeklyCalorieGoal = goal;
+      saveState(state);
+      showToast(`Weekly goal updated to ${goal.toLocaleString()} kcal`, 'emerald');
+      renderCaloriesPage();
+      renderWeeklyPage();
+    }
+
+    function renderWeeklyPage() {
+      const input = document.getElementById('weekly-goal-input');
+      if (document.activeElement !== input) {
+        input.value = state.weeklyCalorieGoal;
+      }
+      previewWeeklyDerivedTarget();
+
+      const dailyTarget = getDailyCalorieGoal();
+      const daysContainer = document.getElementById('weekly-days-breakdown');
+
+      // Build 7 days ending on activeDate (6 days prior + activeDate)
+      const sevenDays = [];
+      for (let offset = -6; offset <= 0; offset++) {
+        const dStr = addDaysToDateStr(state.activeDate, offset);
+        const dayFoods = getFoodsForDate(dStr);
+        const dayCalories = dayFoods.reduce((sum, item) => sum + Number(item.calories || 0), 0);
+        sevenDays.push({
+          dateStr: dStr,
+          label: formatDisplayDate(dStr),
+          calories: dayCalories,
+          isCurrent: offset === 0
+        });
+      }
+
+      const weeklyLogged = sevenDays.reduce((sum, d) => sum + d.calories, 0);
+      const weeklyPct = state.weeklyCalorieGoal > 0 ? Math.round((weeklyLogged / state.weeklyCalorieGoal) * 100) : 0;
+      const weeklyRemaining = state.weeklyCalorieGoal - weeklyLogged;
+
+      document.getElementById('weekly-logged-total').textContent = `${weeklyLogged.toLocaleString()} kcal`;
+      const remLabel = document.getElementById('weekly-remaining-label');
+      if (weeklyRemaining >= 0) {
+        remLabel.textContent = `${weeklyRemaining.toLocaleString()} kcal remaining`;
+        remLabel.className = 'text-xs font-semibold text-electric-emerald tabular-nums';
+      } else {
+        remLabel.textContent = `${Math.abs(weeklyRemaining).toLocaleString()} kcal over goal`;
+        remLabel.className = 'text-xs font-semibold text-electric-amber tabular-nums';
+      }
+
+      document.getElementById('weekly-progress-pct').textContent = `${weeklyPct}%`;
+      document.getElementById('weekly-progress-bar').style.width = `${Math.min(weeklyPct, 100)}%`;
+
+      daysContainer.innerHTML = sevenDays
+        .map(day => {
+          const barWidth = dailyTarget > 0 ? Math.min(Math.round((day.calories / dailyTarget) * 100), 100) : 0;
+          const overTarget = day.calories > dailyTarget;
+          return `
+            <div class="glass-card rounded-xl p-3.5 ${day.isCurrent ? 'border-electric-cyan/50 bg-midnight-700/60' : ''}">
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-bone">${escapeHtml(day.label)}</span>
+                  ${day.isCurrent ? '<span class="px-1.5 py-0.5 rounded bg-electric-cyan/20 text-electric-cyan text-[10px] font-bold uppercase">Active</span>' : ''}
+                </div>
+                <span class="font-bold tabular-nums ${overTarget ? 'text-electric-amber' : 'text-bone'}">
+                  ${day.calories.toLocaleString()} <span class="text-bone-subtle font-normal">/ ${dailyTarget.toLocaleString()} kcal</span>
+                </span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-midnight-950 overflow-hidden">
+                <div
+                  class="h-full rounded-full transition-all duration-300 ${overTarget ? 'bg-electric-amber' : 'bg-electric-cyan'}"
+                  style="width: ${barWidth}%"
+                ></div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    /**
+     * =========================================================================
+     * PAGE 4: ADD & MANAGE BODYBUILDING POSES LOGIC
+     * =========================================================================
+     */
+    function handleAddPose(event) {
+      event.preventDefault();
+      const nameInput = document.getElementById('new-pose-name');
+      const focusInput = document.getElementById('new-pose-focus');
+
+      const name = nameInput.value.trim();
+      const focus = focusInput.value.trim();
+
+      if (!name) {
+        showToast('Please enter a pose name.', 'amber');
+        return;
+      }
+
+      const duplicate = state.poses.some(p => p.name.toLowerCase() === name.toLowerCase());
+      if (duplicate) {
+        showToast('A pose with that name already exists.', 'amber');
+        return;
+      }
+
+      const newPose = {
+        id: `pose-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name,
+        focus: focus || 'Custom bodybuilding pose',
+        streak: 0,
+        lastUploadDate: null,
+        isDefault: false
+      };
+
+      state.poses.push(newPose);
+      state.selectedPoseId = newPose.id;
+      saveState(state);
+
+      nameInput.value = '';
+      focusInput.value = '';
+      showToast(`Added pose "${name}"`, 'emerald');
+      renderPosesPage();
+      renderManagePosesPage();
+    }
+
+    function deleteCustomPose(poseId) {
+      if (state.poses.length <= 1) {
+        showToast('Keep at least one pose in your library.', 'amber');
+        return;
+      }
+      const target = state.poses.find(p => p.id === poseId);
+      state.poses = state.poses.filter(p => p.id !== poseId);
+      if (state.selectedPoseId === poseId) {
+        state.selectedPoseId = state.poses[0].id;
+      }
+      saveState(state);
+      showToast(`Removed pose "${target ? target.name : 'Pose'}"`, 'cyan');
+      renderPosesPage();
+      renderManagePosesPage();
+    }
+
+    function renderManagePosesPage() {
+      const container = document.getElementById('manage-poses-list');
+      document.getElementById('total-poses-count').textContent =
+        `${state.poses.length} ${state.poses.length === 1 ? 'pose' : 'poses'}`;
+
+      container.innerHTML = state.poses
+        .map(pose => {
+          const streak = getEffectivePoseStreak(pose);
+          const photoCount = state.posePhotos.filter(ph => ph.poseId === pose.id).length;
+          const lastUploadLabel = pose.lastUploadDate ? formatDisplayDate(pose.lastUploadDate) : 'Never';
+
+          return `
+            <div class="glass-card rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-bold text-base text-bone">${escapeHtml(pose.name)}</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold tabular-nums ${
+                    streak > 0
+                      ? 'bg-electric-amber/20 text-electric-amber border border-electric-amber/30'
+                      : 'bg-midnight-950 text-bone-subtle border border-bone/10'
+                  }">
+                    🔥 ${streak}d streak
+                  </span>
+                </div>
+                <p class="text-xs text-bone-muted">${escapeHtml(pose.focus || 'Custom pose')}</p>
+                <div class="text-[11px] text-bone-subtle tabular-nums">
+                  Last upload: <strong class="text-bone-muted">${escapeHtml(lastUploadLabel)}</strong> • ${photoCount} ${photoCount === 1 ? 'photo' : 'photos'}
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
+                <button
+                  type="button"
+                  onclick="selectPose('${escapeHtml(pose.id)}'); navigateTo('poses');"
+                  class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-midnight-800 hover:bg-midnight-700 text-electric-cyan border border-electric-cyan/25 transition"
+                >
+                  Check In
+                </button>
+                ${
+                  !pose.isDefault
+                    ? `<button
+                        type="button"
+                        onclick="deleteCustomPose('${escapeHtml(pose.id)}')"
+                        class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-midnight-800 hover:bg-electric-rose/15 text-bone-subtle hover:text-electric-rose border border-bone/10 transition"
+                      >
+                        Delete
+                      </button>`
+                    : ''
+                }
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    /**
+     * =========================================================================
+     * MASTER RENDER & INITIALIZATION
+     * =========================================================================
+     */
+    function renderHeaderAndNav() {
+      const realToday = getRealTodayStr();
+      const isSimulated = state.activeDate !== realToday;
+
+      document.getElementById('active-date-display').textContent = formatDisplayDate(state.activeDate);
+      document.getElementById('simulated-badge').classList.toggle('hidden', !isSimulated);
+      document.getElementById('reset-today-btn').classList.toggle('hidden', !isSimulated);
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const isActive = btn.getAttribute('data-nav') === state.activePage;
+        btn.className = isActive
+          ? 'nav-tab shrink-0 flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-electric-cyan text-midnight-950 shadow-sm transition'
+          : 'nav-tab shrink-0 flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-bone-muted hover:text-bone hover:bg-midnight-800 transition';
+      });
+
+      const pageMap = {
+        calories: 'page-calories',
+        poses: 'page-poses',
+        weekly: 'page-weekly',
+        'manage-poses': 'page-manage-poses'
+      };
+
+      Object.entries(pageMap).forEach(([key, elId]) => {
+        const el = document.getElementById(elId);
+        if (el) {
+          el.classList.toggle('hidden', state.activePage !== key);
+        }
+      });
+    }
+
+    function renderAll() {
+      renderHeaderAndNav();
+      renderCaloriesPage();
+      renderPosesPage();
+      renderWeeklyPage();
+      renderManagePosesPage();
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        closePhotoModal();
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+    });
+  </script>
+</body>
+</html>
