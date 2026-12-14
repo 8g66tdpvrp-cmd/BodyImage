@@ -1,0 +1,29 @@
+{
+  "background_color": "#030527",
+  "description": "Body Image — Physique &amp;amp; Calorie Tracker",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "Body Image",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "Body Image",
+  "start_url": "/https://sites.google.com/view/body-image-physique-calorie-tr/full-page-embed",
+  "theme_color": "#fbfbf1",
+  "icons": [
+    {
+      "src": "https://www.gstatic.com/images/branding/productlogos/sites_2026/v3/ico/sites_2026_64dp.ico",
+      "type": "image/x-icon",
+      "isSquare": false,
+      "isPng": false,
+      "isWebp": false,
+      "isJpg": false,
+      "width": 0,
+      "is512x512": false,
+      "is256x256": false,
+      "is192x192": false
+    }
+  ],
+  "categories": [
+    "fitness"
+  ]
+}
